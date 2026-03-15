@@ -1,4 +1,4 @@
-# WebSec Scanner — Professional Web Application Security Scanner
+# A professional-grade web application security scanner built for educational purposes and authorized penetration testing. Features a BFS crawler, 6 vulnerability plugins (XSS, SQLi, CORS, open redirect, security headers, sensitive file exposure), technology fingerprinting, a FastAPI REST backend, real-time web dashboard, and multi-format reporting (HTML, JSON, Markdown). Zero compiled dependencies — works on Python 3.9 through 3.14+.
 
 > ⚠️ **EDUCATIONAL USE ONLY** — Only scan targets you own or have explicit written authorization to test.
 > Unauthorized scanning is illegal. This tool is for learning, CTFs, and authorized penetration testing.
