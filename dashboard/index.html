@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WebSec Scanner — Dashboard</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap');
+
+:root {
+  --bg:       #080c10;
+  --bg2:      #0d1117;
+  --bg3:      #161b22;
+  --bg4:      #21262d;
+  --border:   #21262d;
+  --border2:  #30363d;
+  --text:     #e6edf3;
+  --muted:    #7d8590;
+  --accent:   #58a6ff;
+  --accent2:  #1f6feb;
+  --green:    #3fb950;
+  --critical: #f85149;
+  --high:     #fb8500;
+  --medium:   #e3b341;
+  --low:      #3fb950;
+  --info:     #58a6ff;
+  --glow:     0 0 20px rgba(88,166,255,0.15);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  overflow-x: hidden;
+}
+
+/* ── Sidebar ─────────────────────────────────── */
+.sidebar {
+  width: 220px;
+  min-height: 100vh;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; left: 0;
+  z-index: 200;
+}
+
+.sidebar-logo {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-logo .brand {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.sidebar-logo .brand span { color: var(--accent); }
+
+.sidebar-logo .version {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.nav {
+  flex: 1;
+  padding: 12px 0;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 20px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: all 0.15s;
+  border-left: 2px solid transparent;
+}
+
+.nav-item:hover { color: var(--text); background: var(--bg3); }
+.nav-item.active { color: var(--accent); border-left-color: var(--accent); background: rgba(88,166,255,0.05); }
+
+.nav-icon { font-size: 1rem; width: 18px; text-align: center; }
+
+.sidebar-footer {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+}
+
+.status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* ── Main content ─────────────────────────────── */
+.main {
+  margin-left: 220px;
+  flex: 1;
+  min-height: 100vh;
+}
+
+.topbar {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.topbar-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.topbar-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+
+.btn-primary {
+  background: var(--accent2);
+  color: white;
+}
+.btn-primary:hover { background: var(--accent); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border2);
+}
+.btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+
+/* ── Page sections ───────────────────────────── */
+.page { display: none; padding: 32px; animation: fadeIn 0.2s ease; }
+.page.active { display: block; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ── Cards ───────────────────────────────────── */
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 24px;
+}
+
+.card-sm {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px 20px;
+}
+
+.card-title {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+/* ── Dashboard overview ──────────────────────── */
+.metrics-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.metric {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s, transform 0.2s;
+}
+
+.metric:hover { transform: translateY(-2px); }
+
+.metric::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--accent-line, var(--accent));
+}
+
+.metric .value {
+  font-family: 'Syne', sans-serif;
+  font-size: 2.2rem;
+  font-weight: 800;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.metric .label {
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+
+.metric .trend {
+  position: absolute;
+  top: 16px; right: 16px;
+  font-size: 1.4rem;
+  opacity: 0.3;
+}
+
+/* ── Scan form ───────────────────────────────── */
+.scan-form {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 28px;
+  margin-bottom: 24px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group.full { grid-column: 1 / -1; }
+
+label {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+input, select {
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  color: var(--text);
+  padding: 9px 12px;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+input:focus, select:focus { border-color: var(--accent); }
+
+.plugin-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.plugin-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  padding: 5px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  user-select: none;
+  transition: all 0.15s;
+}
+
+.plugin-toggle input { display: none; }
+.plugin-toggle:has(input:checked) {
+  border-color: var(--accent);
+  background: rgba(88,166,255,0.08);
+  color: var(--accent);
+}
+
+.disclaimer-box {
+  background: rgba(251, 133, 0, 0.08);
+  border: 1px solid rgba(251, 133, 0, 0.3);
+  border-radius: 8px;
+  padding: 14px 16px;
+  font-size: 0.82rem;
+  color: #fb8500;
+  margin-bottom: 20px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+/* ── Scans table ─────────────────────────────── */
+.scans-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.scans-table th {
+  text-align: left;
+  padding: 10px 14px;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+}
+
+.scans-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.scans-table tr:hover td { background: rgba(88,166,255,0.03); }
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.status-running  { background: rgba(88,166,255,0.15); color: var(--accent); }
+.status-complete { background: rgba(63,185,80,0.15);  color: var(--green); }
+.status-error    { background: rgba(248,81,73,0.15);  color: var(--critical); }
+.status-queued   { background: rgba(125,133,144,0.15);color: var(--muted); }
+
+/* ── Severity badges ─────────────────────────── */
+.sev {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-family: 'IBM Plex Mono', monospace;
+  letter-spacing: 0.04em;
+}
+
+.sev-critical { background: rgba(248,81,73,0.2);   color: var(--critical); }
+.sev-high     { background: rgba(251,133,0,0.2);   color: var(--high); }
+.sev-medium   { background: rgba(227,179,65,0.2);  color: var(--medium); }
+.sev-low      { background: rgba(63,185,80,0.2);   color: var(--low); }
+.sev-info     { background: rgba(88,166,255,0.2);  color: var(--info); }
+
+/* ── Findings list ───────────────────────────── */
+.finding-item {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.finding-item:hover { border-color: var(--border2); }
+.finding-item.open  { border-color: var(--accent); }
+
+.finding-row {
+  display: grid;
+  grid-template-columns: 90px 1fr auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+}
+
+.finding-detail {
+  display: none;
+  padding: 0 16px 16px;
+  border-top: 1px solid var(--border);
+}
+
+.finding-item.open .finding-detail { display: block; }
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.detail-block h5 {
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+}
+
+.detail-block p {
+  font-size: 0.84rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.evidence-box {
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.76rem;
+  color: var(--muted);
+  white-space: pre-wrap;
+  word-break: break-all;
+  margin-top: 12px;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.payload-box {
+  display: inline-block;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--high);
+  margin-top: 8px;
+  word-break: break-all;
+}
+
+/* ── Risk gauge ──────────────────────────────── */
+.gauge-container { text-align: center; padding: 20px 0; }
+.gauge-value { font-family: 'Syne', sans-serif; font-size: 3rem; font-weight: 800; }
+.gauge-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 4px; }
+
+/* ── Endpoint explorer ───────────────────────── */
+.endpoint-search {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.endpoint-search input { flex: 1; }
+
+.ep-row {
+  display: grid;
+  grid-template-columns: 60px 1fr 70px 50px 50px;
+  gap: 12px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.81rem;
+  align-items: center;
+}
+
+.ep-row:hover { background: var(--bg3); }
+
+.ep-method {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--bg4);
+  text-align: center;
+}
+
+.ep-url {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--accent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ep-sc { font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; text-align: center; }
+.sc-2xx { color: var(--low); }
+.sc-3xx { color: var(--medium); }
+.sc-4xx { color: var(--muted); }
+
+/* ── Progress bar ────────────────────────────── */
+.progress-bar-outer {
+  background: var(--bg4);
+  border-radius: 10px;
+  height: 6px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.progress-bar-inner {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent2), var(--accent));
+  border-radius: 10px;
+  transition: width 0.5s ease;
+}
+
+/* ── Tech tags ───────────────────────────────── */
+.tech-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.tech-tag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 0.78rem;
+}
+.tech-cat { font-size: 0.65rem; color: var(--muted); }
+
+/* ── Empty states ────────────────────────────── */
+.empty {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--muted);
+}
+.empty .empty-icon { font-size: 3rem; margin-bottom: 16px; opacity: 0.4; }
+.empty p { font-size: 0.88rem; }
+
+/* ── Active scan panel ───────────────────────── */
+.active-scan-panel {
+  background: var(--bg2);
+  border: 1px solid var(--accent2);
+  border-radius: 10px;
+  padding: 20px 24px;
+  margin-bottom: 24px;
+  display: none;
+}
+
+.active-scan-panel.visible { display: block; }
+
+.active-scan-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.scanning-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.spinner {
+  width: 14px; height: 14px;
+  border: 2px solid rgba(88,166,255,0.3);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.scan-phase-label {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-family: 'IBM Plex Mono', monospace;
+  margin-bottom: 6px;
+}
+
+/* ── Two-col layout ──────────────────────────── */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+
+/* ── Severity bar chart ──────────────────────── */
+.sev-chart { margin-top: 8px; }
+.sev-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.sev-bar-label { width: 62px; font-size: 0.75rem; color: var(--muted); text-align: right; }
+.sev-bar-track { flex: 1; background: var(--bg4); border-radius: 4px; height: 20px; overflow: hidden; }
+.sev-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.6s ease;
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: white;
+  min-width: 28px;
+}
+.sev-bar-count { width: 30px; font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; text-align: right; }
+
+/* ── Scroll ──────────────────────────────────── */
+.scroll-area { max-height: 420px; overflow-y: auto; }
+.scroll-area::-webkit-scrollbar { width: 4px; }
+.scroll-area::-webkit-scrollbar-track { background: transparent; }
+.scroll-area::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+h2.section-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+
+.url-display {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.82rem;
+  color: var(--accent);
+  word-break: break-all;
+}
+
+.tag {
+  display: inline-block;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.73rem;
+  font-family: 'IBM Plex Mono', monospace;
+  color: var(--muted);
+}
+
+/* ── Filter bar ──────────────────────────────── */
+.filter-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.filter-chip {
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  border: 1px solid var(--border2);
+  cursor: pointer;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  transition: all 0.15s;
+}
+.filter-chip:hover { color: var(--text); border-color: var(--accent); }
+.filter-chip.active { color: var(--accent); border-color: var(--accent); background: rgba(88,166,255,0.08); }
+</style>
+</head>
+<body>
+
+<!-- ── Sidebar ─────────────────────────────────────────────── -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="brand">WebSec<span>Scanner</span></div>
+    <div class="version">v1.0 · Educational Use Only</div>
+  </div>
+  <div class="nav">
+    <div class="nav-item active" onclick="showPage('overview', this)">
+      <span class="nav-icon">⬡</span> Overview
+    </div>
+    <div class="nav-item" onclick="showPage('new-scan', this)">
+      <span class="nav-icon">⊕</span> New Scan
+    </div>
+    <div class="nav-item" onclick="showPage('scans', this)">
+      <span class="nav-icon">◫</span> Scans
+    </div>
+    <div class="nav-item" onclick="showPage('findings', this)">
+      <span class="nav-icon">⚑</span> Findings
+    </div>
+    <div class="nav-item" onclick="showPage('endpoints', this)">
+      <span class="nav-icon">⌥</span> Endpoints
+    </div>
+    <div class="nav-item" onclick="showPage('technologies', this)">
+      <span class="nav-icon">◈</span> Technologies
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="status-dot">
+      <span class="dot"></span> API connected
+    </div>
+  </div>
+</nav>
+
+<!-- ── Main ─────────────────────────────────────────────────── -->
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="page-title">Overview</div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" onclick="refreshAll()">↻ Refresh</button>
+      <button class="btn btn-primary" onclick="showPage('new-scan', null)">+ New Scan</button>
+    </div>
+  </div>
+
+  <!-- ── Overview ─────────────────────────────── -->
+  <div class="page active" id="page-overview">
+
+    <div id="active-scan-panel" class="active-scan-panel">
+      <div class="active-scan-header">
+        <div class="scanning-label">
+          <div class="spinner"></div>
+          Scan in progress
+        </div>
+        <button class="btn btn-ghost" onclick="cancelActiveScan()">Cancel</button>
+      </div>
+      <div class="scan-phase-label" id="active-phase">Phase: discovery</div>
+      <div class="scan-phase-label" id="active-message"></div>
+      <div class="progress-bar-outer">
+        <div class="progress-bar-inner" id="active-progress" style="width: 15%"></div>
+      </div>
+    </div>
+
+    <div class="metrics-row">
+      <div class="metric" style="--accent-line: var(--accent)">
+        <div class="trend">◈</div>
+        <div class="value" id="m-scans">0</div>
+        <div class="label">Total Scans</div>
+      </div>
+      <div class="metric" style="--accent-line: var(--critical)">
+        <div class="trend">⚑</div>
+        <div class="value" style="color: var(--critical)" id="m-critical">0</div>
+        <div class="label">Critical</div>
+      </div>
+      <div class="metric" style="--accent-line: var(--high)">
+        <div class="trend">⚑</div>
+        <div class="value" style="color: var(--high)" id="m-high">0</div>
+        <div class="label">High</div>
+      </div>
+      <div class="metric" style="--accent-line: var(--medium)">
+        <div class="trend">◉</div>
+        <div class="value" style="color: var(--medium)" id="m-medium">0</div>
+        <div class="label">Medium</div>
+      </div>
+      <div class="metric" style="--accent-line: var(--low)">
+        <div class="trend">◎</div>
+        <div class="value" style="color: var(--low)" id="m-endpoints">0</div>
+        <div class="label">Endpoints Found</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">Severity Distribution</div>
+        <div class="sev-chart" id="sev-chart">
+          <div class="empty"><div class="empty-icon">◫</div><p>No scan data yet</p></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Recent Scans</div>
+        <div class="scroll-area" id="recent-scans-list">
+          <div class="empty"><div class="empty-icon">◈</div><p>No scans yet.<br>Start one from New Scan.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Latest Findings</div>
+      <div id="latest-findings-list">
+        <div class="empty"><div class="empty-icon">⚑</div><p>No findings yet.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── New Scan ──────────────────────────────── -->
+  <div class="page" id="page-new-scan">
+    <h2 class="section-title">Start a New Scan</h2>
+
+    <div class="disclaimer-box">
+      ⚠️ <div>
+        <strong>Authorized use only.</strong> Only scan systems you own or have explicit written authorization to test.
+        Unauthorized scanning is illegal under the CFAA, Computer Misuse Act, and equivalent laws worldwide.
+        Recommended test targets: <strong>testphp.vulnweb.com</strong>, local DVWA/WebGoat instances.
+      </div>
+    </div>
+
+    <div class="scan-form">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Target URL</label>
+          <input type="url" id="scan-target" placeholder="https://testphp.vulnweb.com" />
+        </div>
+        <div class="form-group">
+          <label>Crawl Depth</label>
+          <input type="number" id="scan-depth" value="3" min="1" max="10" />
+        </div>
+        <div class="form-group">
+          <label>Max URLs</label>
+          <input type="number" id="scan-max-urls" value="100" min="10" max="1000" />
+        </div>
+        <div class="form-group">
+          <label>Rate Limit (req/s)</label>
+          <input type="number" id="scan-rate" value="5" min="1" max="50" step="0.5" />
+        </div>
+        <div class="form-group">
+          <label>Concurrency</label>
+          <input type="number" id="scan-concurrency" value="5" min="1" max="20" />
+        </div>
+        <div class="form-group full">
+          <label>Plugins</label>
+          <div class="plugin-toggles">
+            <label class="plugin-toggle"><input type="checkbox" value="headers"        checked> Security Headers</label>
+            <label class="plugin-toggle"><input type="checkbox" value="cors"           checked> CORS</label>
+            <label class="plugin-toggle"><input type="checkbox" value="xss"            checked> XSS</label>
+            <label class="plugin-toggle"><input type="checkbox" value="sqli"           checked> SQL Injection</label>
+            <label class="plugin-toggle"><input type="checkbox" value="redirect"       checked> Open Redirect</label>
+            <label class="plugin-toggle"><input type="checkbox" value="sensitive_files" checked> Sensitive Files</label>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top: 20px; display: flex; gap: 10px; align-items: center;">
+        <button class="btn btn-primary" onclick="startScan()" id="start-btn">⊕ Start Scan</button>
+        <button class="btn btn-ghost" onclick="resetForm()">Reset</button>
+        <span id="scan-status-msg" style="font-size: 0.82rem; color: var(--muted); margin-left: 8px;"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Scans List ────────────────────────────── -->
+  <div class="page" id="page-scans">
+    <h2 class="section-title">All Scans</h2>
+    <div class="card" style="padding: 0; overflow: hidden;">
+      <table class="scans-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Target</th>
+            <th>Status</th>
+            <th>Risk</th>
+            <th>Findings</th>
+            <th>Endpoints</th>
+            <th>Started</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="scans-tbody">
+          <tr><td colspan="8" style="text-align:center; padding: 40px; color: var(--muted);">No scans yet</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── Findings ──────────────────────────────── -->
+  <div class="page" id="page-findings">
+    <h2 class="section-title">Findings</h2>
+    <div class="filter-row" id="findings-filter">
+      <button class="filter-chip active" onclick="filterFindings('all', this)">All</button>
+      <button class="filter-chip" onclick="filterFindings('critical', this)">🔴 Critical</button>
+      <button class="filter-chip" onclick="filterFindings('high', this)">🟠 High</button>
+      <button class="filter-chip" onclick="filterFindings('medium', this)">🟡 Medium</button>
+      <button class="filter-chip" onclick="filterFindings('low', this)">🟢 Low</button>
+      <button class="filter-chip" onclick="filterFindings('info', this)">🔵 Info</button>
+    </div>
+    <div id="findings-container">
+      <div class="empty"><div class="empty-icon">⚑</div><p>Run a scan to see findings here.</p></div>
+    </div>
+  </div>
+
+  <!-- ── Endpoints ─────────────────────────────── -->
+  <div class="page" id="page-endpoints">
+    <h2 class="section-title">Discovered Endpoints</h2>
+    <div class="card" style="padding: 0; overflow: hidden;">
+      <div style="padding: 16px; border-bottom: 1px solid var(--border);">
+        <input type="text" id="ep-search" placeholder="Filter endpoints..." oninput="filterEndpoints()" style="width: 100%; max-width: 400px;" />
+      </div>
+      <div class="scroll-area">
+        <div class="ep-row" style="font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; background: var(--bg3); border-bottom: 1px solid var(--border);">
+          <span>Method</span><span>URL</span><span style="text-align:center">Status</span><span style="text-align:center">Params</span><span style="text-align:center">Forms</span>
+        </div>
+        <div id="endpoints-list">
+          <div class="empty"><div class="empty-icon">⌥</div><p>No endpoints discovered yet.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Technologies ──────────────────────────── -->
+  <div class="page" id="page-technologies">
+    <h2 class="section-title">Detected Technologies</h2>
+    <div id="tech-container">
+      <div class="empty"><div class="empty-icon">◈</div><p>No technology data yet. Run a scan first.</p></div>
+    </div>
+  </div>
+</main>
+
+<script>
+const API = 'http://localhost:8000/api';
+let state = {
+  scans: [],
+  activeScanId: null,
+  pollInterval: null,
+  allFindings: [],
+  allEndpoints: [],
+  allTechs: [],
+};
+
+// ── Navigation ─────────────────────────────────────────────────────────────
+const pageTitles = {
+  'overview': 'Overview', 'new-scan': 'New Scan', 'scans': 'All Scans',
+  'findings': 'Findings', 'endpoints': 'Endpoints', 'technologies': 'Technologies'
+};
+
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (el) el.classList.add('active');
+  else document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.textContent.trim().toLowerCase().startsWith(id.replace('-', ' ').split(' ')[0])) n.classList.add('active');
+  });
+  document.getElementById('page-title').textContent = pageTitles[id] || id;
+
+  if (id === 'findings') renderFindings();
+  if (id === 'endpoints') renderEndpoints();
+  if (id === 'scans') renderScansTable();
+  if (id === 'technologies') renderTechnologies();
+  if (id === 'overview') renderOverview();
+}
+
+// ── API helpers ─────────────────────────────────────────────────────────────
+async function apiFetch(path, opts = {}) {
+  try {
+    const r = await fetch(API + path, opts);
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+
+// ── Start scan ──────────────────────────────────────────────────────────────
+async function startScan() {
+  const target = document.getElementById('scan-target').value.trim();
+  if (!target) return alert('Please enter a target URL.');
+  if (!target.startsWith('http')) return alert('Target must start with http:// or https://');
+
+  const plugins = [...document.querySelectorAll('.plugin-toggle input:checked')].map(i => i.value);
+  if (!plugins.length) return alert('Select at least one plugin.');
+
+  const body = {
+    target,
+    max_depth:   +document.getElementById('scan-depth').value,
+    max_urls:    +document.getElementById('scan-max-urls').value,
+    rate_limit:  +document.getElementById('scan-rate').value,
+    concurrency: +document.getElementById('scan-concurrency').value,
+    plugins,
+  };
+
+  document.getElementById('start-btn').disabled = true;
+  document.getElementById('scan-status-msg').textContent = 'Queuing scan...';
+
+  const data = await apiFetch('/scans', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  if (data) {
+    state.activeScanId = data.id;
+    document.getElementById('scan-status-msg').textContent = `Scan #${data.id} started!`;
+    document.getElementById('start-btn').disabled = false;
+    showPage('overview', null);
+    startPolling();
+  } else {
+    document.getElementById('scan-status-msg').textContent = 'Error: Could not connect to API server.';
+    document.getElementById('start-btn').disabled = false;
+  }
+}
+
+function resetForm() {
+  document.getElementById('scan-target').value = '';
+  document.getElementById('scan-status-msg').textContent = '';
+}
+
+// ── Polling ─────────────────────────────────────────────────────────────────
+function startPolling() {
+  if (state.pollInterval) clearInterval(state.pollInterval);
+  state.pollInterval = setInterval(refreshAll, 2500);
+}
+
+async function refreshAll() {
+  const data = await apiFetch('/scans');
+  if (!data) return;
+
+  state.scans = data.scans || [];
+
+  // Collect all findings + endpoints + techs from completed scans
+  state.allFindings  = [];
+  state.allEndpoints = [];
+  state.allTechs     = [];
+
+  for (const s of state.scans) {
+    if (s.status === 'complete') {
+      const detail = await apiFetch(`/scans/${s.id}`);
+      if (detail) {
+        (detail.findings || []).forEach(f => state.allFindings.push({...f, scan_id: s.id, target: s.target}));
+        (detail.endpoints || []).forEach(e => state.allEndpoints.push({...e, scan_id: s.id}));
+        (detail.technologies || []).forEach(t => state.allTechs.push({...t, scan_id: s.id, target: s.target}));
+      }
+    }
+  }
+
+  // Active scan progress
+  if (state.activeScanId) {
+    const active = state.scans.find(s => s.id === state.activeScanId);
+    if (active) {
+      const panel = document.getElementById('active-scan-panel');
+      if (active.status === 'running' || active.status === 'queued') {
+        panel.classList.add('visible');
+        document.getElementById('active-phase').textContent = `Phase: ${active.phase}`;
+        document.getElementById('active-message').textContent = active.message || '';
+        const pct = phasePercent(active.phase);
+        document.getElementById('active-progress').style.width = pct + '%';
+      } else if (active.status === 'complete' || active.status === 'error') {
+        panel.classList.remove('visible');
+        if (state.pollInterval) clearInterval(state.pollInterval);
+        state.pollInterval = null;
+        state.activeScanId = null;
+      }
+    }
+  } else {
+    const running = state.scans.find(s => s.status === 'running');
+    document.getElementById('active-scan-panel').classList.toggle('visible', !!running);
+    if (!running && state.pollInterval) {
+      clearInterval(state.pollInterval);
+      state.pollInterval = null;
+    }
+  }
+
+  renderOverview();
+}
+
+function phasePercent(phase) {
+  const map = {idle:5, discovery:20, fingerprinting:40, testing:70, analysis:90, reporting:95, complete:100, error:100};
+  return map[phase] || 10;
+}
+
+// ── Overview ─────────────────────────────────────────────────────────────────
+function renderOverview() {
+  const total_critical  = state.allFindings.filter(f => f.severity === 'critical').length;
+  const total_high      = state.allFindings.filter(f => f.severity === 'high').length;
+  const total_medium    = state.allFindings.filter(f => f.severity === 'medium').length;
+  document.getElementById('m-scans').textContent    = state.scans.length;
+  document.getElementById('m-critical').textContent = total_critical;
+  document.getElementById('m-high').textContent     = total_high;
+  document.getElementById('m-medium').textContent   = total_medium;
+  document.getElementById('m-endpoints').textContent= state.allEndpoints.length;
+
+  // Severity chart
+  const breakdown = {
+    critical: total_critical,
+    high: total_high,
+    medium: total_medium,
+    low: state.allFindings.filter(f => f.severity === 'low').length,
+    info: state.allFindings.filter(f => f.severity === 'info').length,
+  };
+  const maxVal = Math.max(...Object.values(breakdown), 1);
+  const colors = {critical:'var(--critical)', high:'var(--high)', medium:'var(--medium)', low:'var(--low)', info:'var(--info)'};
+  let chartHtml = '';
+  for (const [sev, count] of Object.entries(breakdown)) {
+    const pct = Math.round((count / maxVal) * 100);
+    chartHtml += `<div class="sev-bar-row">
+      <div class="sev-bar-label">${sev}</div>
+      <div class="sev-bar-track">
+        <div class="sev-bar-fill" style="width:${pct}%;background:${colors[sev]}">${count > 0 ? count : ''}</div>
+      </div>
+      <div class="sev-bar-count">${count}</div>
+    </div>`;
+  }
+  document.getElementById('sev-chart').innerHTML = chartHtml || '<div class="empty"><div class="empty-icon">◫</div><p>No data</p></div>';
+
+  // Recent scans
+  const recentHtml = state.scans.slice(-5).reverse().map(s => `
+    <div style="padding: 10px 0; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px;">
+      <span class="status-pill status-${s.status}">${s.status}</span>
+      <div style="flex:1; min-width:0">
+        <div class="url-display" style="font-size:0.78rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">${s.target}</div>
+        <div style="font-size:0.72rem; color: var(--muted); margin-top:2px">${s.total_findings} findings · ${s.endpoints_discovered} endpoints</div>
+      </div>
+      <span style="font-size:0.72rem; color:var(--muted)">#${s.id}</span>
+    </div>
+  `).join('');
+  document.getElementById('recent-scans-list').innerHTML = recentHtml || '<div class="empty"><div class="empty-icon">◈</div><p>No scans yet</p></div>';
+
+  // Latest findings
+  const latestHtml = state.allFindings.slice(0, 8).map(f => `
+    <div class="finding-row" style="border-bottom: 1px solid var(--border)">
+      <span class="sev sev-${f.severity}">${f.severity}</span>
+      <span style="font-size:0.84rem">${escHtml(f.title)}</span>
+      <span class="url-display" style="font-size:0.76rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:280px">${escHtml(f.endpoint)}</span>
+      <span class="tag">${f.plugin}</span>
+    </div>
+  `).join('');
+  document.getElementById('latest-findings-list').innerHTML = latestHtml || '<div class="empty"><p>No findings yet.</p></div>';
+}
+
+// ── Scans table ───────────────────────────────────────────────────────────────
+function renderScansTable() {
+  const html = state.scans.map(s => `
+    <tr>
+      <td style="color:var(--muted); font-family:'IBM Plex Mono',monospace; font-size:0.78rem">#${s.id}</td>
+      <td><span class="url-display">${escHtml(s.target)}</span></td>
+      <td><span class="status-pill status-${s.status}">${s.status}</span></td>
+      <td style="font-family:'IBM Plex Mono',monospace; font-size:0.85rem; color:${s.risk_score > 60 ? 'var(--critical)' : s.risk_score > 30 ? 'var(--medium)' : 'var(--low)'}">${s.risk_score}</td>
+      <td style="font-family:'IBM Plex Mono',monospace; font-size:0.82rem">${s.total_findings}</td>
+      <td style="font-family:'IBM Plex Mono',monospace; font-size:0.82rem">${s.endpoints_discovered}</td>
+      <td style="font-size:0.78rem; color:var(--muted)">${s.started_at ? s.started_at.slice(0,16).replace('T',' ') : '—'}</td>
+      <td>
+        ${s.status === 'complete' ? `
+          <button class="btn btn-ghost" style="padding:4px 10px; font-size:0.76rem" onclick="downloadReport(${s.id},'html')">HTML</button>
+          <button class="btn btn-ghost" style="padding:4px 10px; font-size:0.76rem" onclick="downloadReport(${s.id},'json')">JSON</button>
+        ` : '—'}
+      </td>
+    </tr>
+  `).join('');
+  document.getElementById('scans-tbody').innerHTML = html || '<tr><td colspan="8" style="text-align:center; padding:40px; color:var(--muted)">No scans yet</td></tr>';
+}
+
+// ── Findings ──────────────────────────────────────────────────────────────────
+let activeFilter = 'all';
+
+function renderFindings(filter) {
+  if (filter) activeFilter = filter;
+  const filtered = activeFilter === 'all' ? state.allFindings : state.allFindings.filter(f => f.severity === activeFilter);
+
+  if (!filtered.length) {
+    document.getElementById('findings-container').innerHTML = '<div class="empty"><div class="empty-icon">⚑</div><p>No findings match this filter.</p></div>';
+    return;
+  }
+
+  const html = filtered.map((f, i) => {
+    const refsHtml = (f.references || []).map(r => `<a href="${escHtml(r)}" target="_blank" style="color:var(--accent); font-size:0.78rem; display:block">${escHtml(r)}</a>`).join('');
+    return `
+    <div class="finding-item" data-sev="${f.severity}" id="fi-${i}">
+      <div class="finding-row" onclick="toggleFinding('fi-${i}')">
+        <span class="sev sev-${f.severity}">${f.severity.toUpperCase()}</span>
+        <span style="font-weight:600; font-size:0.88rem">${escHtml(f.title)}</span>
+        <span class="url-display" style="font-size:0.76rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:260px">${escHtml(f.endpoint)}</span>
+        <span class="tag">${f.plugin}</span>
+      </div>
+      <div class="finding-detail">
+        <div class="detail-grid">
+          <div class="detail-block">
+            <h5>Description</h5>
+            <p>${escHtml(f.description)}</p>
+          </div>
+          <div class="detail-block">
+            <h5>Remediation</h5>
+            <p>${escHtml(f.remediation)}</p>
+          </div>
+        </div>
+        <div style="display:flex; gap: 10px; flex-wrap:wrap; margin-top:12px; font-size:0.78rem">
+          ${f.parameter ? `<span class="tag">Param: ${escHtml(f.parameter)}</span>` : ''}
+          ${f.cwe ? `<span class="tag">${escHtml(f.cwe)}</span>` : ''}
+          ${f.cvss ? `<span class="tag">CVSS ${f.cvss}</span>` : ''}
+        </div>
+        ${f.payload ? `<div class="payload-box">Payload: ${escHtml(f.payload)}</div>` : ''}
+        ${f.evidence ? `<div class="evidence-box">${escHtml(f.evidence.slice(0,500))}</div>` : ''}
+        ${refsHtml ? `<div style="margin-top:10px">${refsHtml}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('findings-container').innerHTML = html;
+}
+
+function filterFindings(sev, btn) {
+  document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderFindings(sev);
+}
+
+function toggleFinding(id) {
+  document.getElementById(id).classList.toggle('open');
+}
+
+// ── Endpoints ─────────────────────────────────────────────────────────────────
+function renderEndpoints() {
+  buildEndpointsList(state.allEndpoints);
+}
+
+function buildEndpointsList(eps) {
+  if (!eps.length) {
+    document.getElementById('endpoints-list').innerHTML = '<div class="empty"><div class="empty-icon">⌥</div><p>No endpoints yet.</p></div>';
+    return;
+  }
+  const html = eps.slice(0, 500).map(ep => {
+    const sc = ep.status_code || 0;
+    const scClass = sc >= 200 && sc < 300 ? 'sc-2xx' : sc >= 300 && sc < 400 ? 'sc-3xx' : 'sc-4xx';
+    return `<div class="ep-row">
+      <span class="ep-method">${ep.method || 'GET'}</span>
+      <span class="ep-url">${escHtml(ep.url)}</span>
+      <span class="ep-sc ${scClass}">${sc || '—'}</span>
+      <span style="text-align:center; font-size:0.78rem; color:var(--muted)">${(ep.params||[]).length}</span>
+      <span style="text-align:center; font-size:0.78rem; color:var(--muted)">${ep.forms || 0}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('endpoints-list').innerHTML = html;
+}
+
+function filterEndpoints() {
+  const q = document.getElementById('ep-search').value.toLowerCase();
+  const filtered = q ? state.allEndpoints.filter(e => e.url.toLowerCase().includes(q)) : state.allEndpoints;
+  buildEndpointsList(filtered);
+}
+
+// ── Technologies ───────────────────────────────────────────────────────────────
+function renderTechnologies() {
+  if (!state.allTechs.length) {
+    document.getElementById('tech-container').innerHTML = '<div class="empty"><div class="empty-icon">◈</div><p>No technology data. Run a scan first.</p></div>';
+    return;
+  }
+
+  // Group by category
+  const byCategory = {};
+  state.allTechs.forEach(t => {
+    byCategory[t.category] = byCategory[t.category] || [];
+    byCategory[t.category].push(t);
+  });
+
+  const catIcons = {server:'⬡', framework:'◈', cms:'◫', cdn:'⌥', analytics:'◉', language:'⊕', database:'⊗'};
+
+  const html = Object.entries(byCategory).map(([cat, techs]) => `
+    <div class="card" style="margin-bottom: 16px">
+      <div class="card-title">${catIcons[cat] || '◎'} ${cat}</div>
+      <div class="tech-list">
+        ${techs.map(t => `
+          <div class="tech-tag">
+            <strong>${escHtml(t.name)}</strong>
+            ${t.version ? `<span style="color:var(--muted)">${escHtml(t.version)}</span>` : ''}
+            <span class="tech-cat">from #${t.scan_id}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('tech-container').innerHTML = html;
+}
+
+// ── Report download ────────────────────────────────────────────────────────────
+function downloadReport(scanId, format) {
+  window.open(`${API}/scans/${scanId}/report?format=${format}`, '_blank');
+}
+
+function cancelActiveScan() {
+  state.activeScanId = null;
+  document.getElementById('active-scan-panel').classList.remove('visible');
+}
+
+function escHtml(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────────
+refreshAll();
+setInterval(refreshAll, 5000);
+</script>
+</body>
+</html>

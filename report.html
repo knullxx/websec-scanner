@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Security Report — http://localhost/DVWA/vulnerabilities/xss_r/</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap');
+
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #21262d;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --accent: #58a6ff;
+    --critical: #dc2626;
+    --high: #ea580c;
+    --medium: #ca8a04;
+    --low: #16a34a;
+    --info: #2563eb;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 24px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1.1rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  .logo span { color: var(--text-muted); }
+
+  .risk-badge {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  .risk-badge strong { color: var(--text); font-size: 1.1rem; }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 40px 20px; }
+
+  h1 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+    word-break: break-all;
+  }
+
+  .target-url {
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--accent);
+    font-size: 0.9rem;
+    margin-bottom: 8px;
+  }
+
+  .meta {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    margin-bottom: 40px;
+  }
+
+  h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin: 40px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: 0.85rem;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .stat-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .stat-card .value {
+    font-size: 2.4rem;
+    font-weight: 700;
+    font-family: 'IBM Plex Mono', monospace;
+    line-height: 1;
+  }
+
+  .stat-card .label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+
+  .filter-btn:hover, .filter-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .finding {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .finding:hover { border-color: var(--accent); }
+
+  .finding-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .badge {
+    color: white;
+    font-size: 0.65rem;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 700;
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+
+  .finding-title {
+    font-weight: 600;
+    flex: 1;
+    font-size: 0.9rem;
+  }
+
+  .finding-endpoint {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chevron {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    transition: transform 0.2s;
+  }
+
+  .finding.open .chevron { transform: rotate(180deg); }
+
+  .finding-body {
+    display: none;
+    padding: 0 16px 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .finding.open .finding-body { display: block; }
+
+  .meta-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 12px 0;
+    font-size: 0.78rem;
+  }
+
+  .plugin-tag, .cwe, .cvss, .param {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--text-muted);
+  }
+
+  .section { margin: 12px 0; }
+  .section h4 { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .section p { font-size: 0.88rem; line-height: 1.6; white-space: pre-wrap; }
+
+  .payload {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--high);
+    background: var(--bg3);
+    padding: 8px 12px;
+    border-radius: 4px;
+    margin-top: 10px;
+  }
+
+  pre.evidence {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    padding: 12px;
+    border-radius: 4px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    overflow-x: auto;
+    margin-top: 10px;
+    color: var(--text-muted);
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .tech-group { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .tech-cat { font-size: 0.75rem; color: var(--text-muted); min-width: 80px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .tech-tag { background: var(--bg3); border: 1px solid var(--border); padding: 3px 10px; border-radius: 12px; font-size: 0.8rem; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  th { background: var(--bg3); padding: 10px 12px; text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+  td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:hover td { background: var(--bg2); }
+  code.url { font-size: 0.78rem; color: var(--accent); word-break: break-all; }
+  .method { background: var(--bg3); padding: 2px 6px; border-radius: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; }
+  .sc-2xx { color: var(--low); }
+  .sc-3xx { color: var(--medium); }
+  .sc-4xx { color: var(--text-muted); }
+
+  footer { text-align: center; padding: 40px; color: var(--text-muted); font-size: 0.78rem; border-top: 1px solid var(--border); margin-top: 60px; }
+
+  .disclaimer {
+    background: #1a1005;
+    border: 1px solid #854d0e;
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: 0.82rem;
+    color: #fbbf24;
+    margin-bottom: 30px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">WebSec<span>Scanner</span> v1.0</div>
+  <div class="risk-badge">Risk Score: <strong>57</strong>/100</div>
+</header>
+
+<main>
+  <div class="disclaimer">
+    ⚠️ This report is for authorized security testing and educational purposes only.
+    Do not scan systems without explicit written permission.
+  </div>
+
+  <h1>Security Scan Report</h1>
+  <div class="target-url">http://localhost/DVWA/vulnerabilities/xss_r/</div>
+  <div class="meta">Generated: 2026-03-15 16:43 UTC &nbsp;·&nbsp; Duration: 21.3s</div>
+
+  <h2>Summary</h2>
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="value" style="color:#e6edf3">3</div>
+      <div class="label">Endpoints</div>
+    </div>
+    <div class="stat-card">
+      <div class="value" style="color:#e6edf3">21</div>
+      <div class="label">Total Findings</div>
+    </div>
+    <div class="stat-card">
+      <div class="value" style="color:#dc2626">0</div>
+      <div class="label">Critical</div>
+    </div>
+    <div class="stat-card">
+      <div class="value" style="color:#ea580c">0</div>
+      <div class="label">High</div>
+    </div>
+    <div class="stat-card">
+      <div class="value" style="color:#ca8a04">12</div>
+      <div class="label">Medium</div>
+    </div>
+    <div class="stat-card">
+      <div class="value" style="color:#16a34a">9</div>
+      <div class="label">Low</div>
+    </div>
+    <div class="stat-card">
+      <div class="value" style="color:#2563eb">0</div>
+      <div class="label">Info</div>
+    </div>
+  </div>
+
+  <h2>Technologies Detected</h2>
+  <div style="margin-bottom: 30px"><div class='tech-group'><span class='tech-cat'>language</span><span class='tech-tag'>PHP 8.2.12</span></div><div class='tech-group'><span class='tech-cat'>server</span><span class='tech-tag'>Apache 2.4.58</span></div></div>
+
+  <h2>Findings</h2>
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="filterFindings('all', this)">All</button>
+    <button class="filter-btn" onclick="filterFindings('critical', this)">🔴 Critical</button>
+    <button class="filter-btn" onclick="filterFindings('high', this)">🟠 High</button>
+    <button class="filter-btn" onclick="filterFindings('medium', this)">🟡 Medium</button>
+    <button class="filter-btn" onclick="filterFindings('low', this)">🟢 Low</button>
+    <button class="filter-btn" onclick="filterFindings('info', this)">🔵 Info</button>
+  </div>
+
+  <div id="findings-container">
+    
+            <div class="finding" data-severity="Severity.MEDIUM">
+              <div class="finding-header" onclick="toggleFinding(this)">
+                <span class="badge" style="background:#ca8a04">MEDIUM</span>
+                <span class="finding-title">Missing Content-Security-Policy Header</span>
+                <span class="finding-endpoint">http://localhost/DVWA/vulnerabilities/xss_r/dvwa/css/login.css</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="finding-body">
+                <div class="meta-row">
+                  <span class="plugin-tag">Plugin: headers</span>
+                  
+                  <span class='cwe'>CWE-693</span>
+                  
+                </div>
+                <div class="section">
+                  <h4>Description</h4>
+                  <p>The Content-Security-Policy (CSP) header is absent. CSP is a defense-in-depth mechanism that restricts which resources the browser can load, significantly reducing the impact of XSS attacks.</p>
+                </div>
+                <div class="section">
+                  <h4>Remediation</h4>
+                  <p>Add a Content-Security-Policy header. Start with a restrictive policy: Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'</p>
+                </div>
+                
+                <pre class='evidence'>Header 'content-security-policy' not present in response</pre>
+              </div>
+            </div>
+            <div class="finding" data-severity="Severity.MEDIUM">
+              <div class="finding-header" onclick="toggleFinding(this)">
+                <span class="badge" style="background:#ca8a04">MEDIUM</span>
+                <span class="finding-title">Missing X-Frame-Options Header (Clickjacking)</span>
+                <span class="finding-endpoint">http://localhost/DVWA/vulnerabilities/xss_r/dvwa/css/login.css</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="finding-body">
+                <div class="meta-row">
+                  <span class="plugin-tag">Plugin: headers</span>
+                  
+                  <span class='cwe'>CWE-1021</span>
+                  
+                </div>
+                <div class="section">
+                  <h4>Description</h4>
+                  <p>The X-Frame-Options header is missing. Without this header, the page can be embedded in an iframe on a malicious site, enabling clickjacking attacks where users are tricked into clicking invisible elements.</p>
+                </div>
+                <div class="section">
+                  <h4>Remediation</h4>
+                  <p>Add the header: X-Frame-Options: DENY
+Or use CSP: Content-Security-Policy: frame-ancestors 'none'</p>
+                </div>
+                
+                <pre class='evidence'>Header 'x-frame-options' not present in response</pre>
+              </div>
+            </div>
+            <div class="finding" data-severity="Severity.MEDIUM">
+              <div class="finding-header" onclick="toggleFinding(this)">
+                <span class="badge" style="background:#ca8a04">MEDIUM</span>
+                <span class="finding-title">Missing Strict-Transport-Security Header (HSTS)</span>
+                <span class="finding-endpoint">http://localhost/DVWA/vulnerabilities/xss_r/dvwa/css/login.css</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="finding-body">
+                <div class="meta-row">
+                  <span class="plugin-tag">Plugin: headers</span>
+                  
+                  <span class='cwe'>CWE-319</span>
+                  
+                </div>
+                <div class="section">
+                  <h4>Description</h4>
+                  <p>HTTP Strict Transport Security (HSTS) is not configured. This means the browser may make initial requests over HTTP, allowing SSL-stripping attacks. HSTS forces browsers to always use HTTPS for this domain.</p>
+                </div>
+                <div class="section">
+                  <h4>Remediation</h4>
+                  <p>Add: Strict-Transport-Security: max-age=31536000; includeSubDomains; preload</p>
+                </div>
+                
+                <pre class='evidence'>Header 'strict-transport-security' not present in response</pre>
+              </div>
+            </div>
+            <div class="finding" data-severity="Severity.MEDIUM">
+              <div class="finding-header" onclick="toggleFinding(this)">
+                <span class="badge" style="background:#ca8a04">MEDIUM</span>
+                <span class="finding-title">Missing Content-Security-Policy Header</span>
+                <span class="finding-endpoint">http://localhost/DVWA/vulnerabilities/xss_r/login.php</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="finding-body">
+                <div class="meta-row">
+                  <span class="plugin-tag">Plugin: headers</span>
+                  
+                  <span class='cwe'>CWE-693</span>
+                  
+                </div>
+                <div class="section">
+                  <h4>Description</h4>
+                  <p>The Content-Security-Policy (CSP) header is absent. CSP is a defense-in-depth mechanism that restricts which resources the browser can load, significantly reducing the impact of XSS attacks.</p>
+                </div>
+                <div class="section">
+                  <h4>Remediation</h4>
+                  <p>Add a Content-Security-Policy header. Start with a restrictive policy: Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'</p>
+                </div>
+                
+                <pre class='evidence'>Header 'content-security-policy' not present in response</pre>
+              </div>
+            </div>
+            <div class="finding" data-severity="Severity.MEDIUM">
+              <div class="finding-header" onclick="toggleFinding(this)">
+                <span class="badge" style="background:#ca8a04">MEDIUM</span>
+                <span class="finding-title">Missing X-Frame-Options Header (Clickjacking)</span>
+                <span class="finding-endpoint">http://localhost/DVWA/vulnerabilities/xss_r/login.php</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="finding-body">
+                <div class="meta-row">
+                  <span class="plugin-tag">Plugin: headers</span>
+                  
+                  <span class='cwe'>CWE-1021</span>
+                  
+                </div>
+                <div class="section">
+                  <h4>Description</h4>
+                  <p>The X-Frame-Options header is missing. Without this header, the page can be embedded in an iframe on a malicious site, enabling clickjacking attacks where users are tricked into clicking invisible elements.</p>
+                </div>
+                <div class="section">
+                  <h4>Remediation</h4>
+                  <p>Add the header: X-Frame-Options: DENY
+Or use CSP: Content-Security-Policy: frame-ancestors 'none'</p>
+                </div>
+                
+                <pre class='evidence'>Header 'x-frame-options' not present in response</pre>
+              </div>
+            </div>
+            <div class="finding" data-severity="Severity.MEDIUM">
+              <div class="finding-header" onclick="toggleFinding(this)">
+                <span class="badge" style="background:#ca8a04">MEDIUM</span>
+                <span class="finding-title">Missing Strict-Transport-Security Header (HSTS)</span>
+                <span class="finding-endpoint">http://localhost/DVWA/vulnerabilities/xss_r/login.php</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="finding-body">
+                <div class="meta-row">
+                  <span class="plugin-tag">Plugin: headers</span>
+                  
+                  <span class='cwe'>CWE-319</span>
+                  
+                </div>
+                <div class="section">
+                  <h4>Description</h4>
+                  <p>HTTP Strict Transport Security (HSTS) is not configured. This means the browser may make initial requests over HTTP, allowing SSL-stripping attacks. HSTS forces browsers to always use HTTPS for this domain.</p>
+                </div>
+                <div class="section">
+                  <h4>Remediation</h4>
+                  <p>Add: Strict-Transport-Security: max-age=31536000; includeSubDomains; preload</p>
+                </div>
+                
+                <pre class='evidence'>Header 'strict-transport-security' not present in response</pre>
+              </div>
+            </div>
+            <div class="finding" data-severity="Severity.MEDIUM">
+              <div class="finding-header" onclick="toggleFinding(this)">
+                <span class="badge" style="background:#ca8a04">MEDIUM</span>
+                <span class="finding-title">Missing Content-Security-Policy Header</span>
+                <span class="finding-endpoint">http://localhost/DVWA/vulnerabilities/xss_r/</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="finding-body">
+                <div class="meta-row">
+                  <span class="plugin-tag">Plugin: headers</span>
+                  
+                  <span class='cwe'>CWE-693</span>
+                  
+                </div>
+                <div class="section">
+                  <h4>Description</h4>
+                  <p>The Content-Security-Policy (CSP) header is absent. CSP is a defense-in-depth mechanism that restricts which resources the browser can load, significantly reducing the impact of XSS attacks.</p>
+                </div>
+                <div class="section">
+                  <h4>Remediation</h4>
+                  <p>Add a Content-Security-Policy header. Start with a restrictive policy: Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'</p>
+                </div>
+                
+                <pre class='evidence'>Header 'content-security-policy' not present in response</pre>
+              </div>
+            </div>
+            <div class="finding" data-severity="Severity.MEDIUM">
+              <div class="finding-header" onclick="toggleFinding(this)">
+                <span class="badge" style="background:#ca8a04">MEDIUM</span>
+                <span class="finding-title">Missing X-Frame-Options Header (Clickjacking)</span>
+                <span class="finding-endpoint">http://localhost/DVWA/vulnerabilities/xss_r/</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="finding-body">
+                <div class="meta-row">
+                  <span class="plugin-tag">Plugin: headers</span>
+                  
+                  <span class='cwe'>CWE-1021</span>
+                  
+                </div>
+                <div class="section">
+                  <h4>Description</h4>
+                  <p>The X-Frame-Options header is missing. Without this header, the page can be embedded in an iframe on a malicious site, enabling clickjacking attacks where users are tricked into clicking invisible elements.</p>
+                </div>
+                <div class="section">
+                  <h4>Remediation</h4>
+                  <p>Add the header: X-Frame-Options: DENY
+Or use CSP: Content-Security-Policy: frame-ancestors 'none'</p>
+                </div>
+                
+                <pre class='evidence'>Header 'x-frame-options' not present in response</pre>
+              </div>
+            </div>
+            <div class="finding" data-severity="Severity.MEDIUM">
+              <div class="finding-header" onclick="toggleFinding(this)">
+                <span class="badge" style="background:#ca8a04">MEDIUM</span>
+                <span class="finding-title">Missing Strict-Transport-Security Header (HSTS)</span>
+                <span class="finding-endpoint">http://localhost/DVWA/vulnerabilities/xss_r/</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="finding-body">
+                <div class="meta-row">
+                  <span class="plugin-tag">Plugin: headers</span>
+                  
+                  <span class='cwe'>CWE-319</span>
+                  
+                </div>
+                <div class="section">
+                  <h4>Description</h4>
+                  <p>HTTP Strict Transport Security (HSTS) is not configured. This means the browser may make initial requests over HTTP, allowing SSL-stripping attacks. HSTS forces browsers to always use HTTPS for this domain.</p>
+                </div>
+                <div class="section">
+                  <h4>Remediation</h4>
+                  <p>Add: Strict-Transport-Security: max-age=31536000; includeSubDomains; preload</p>
+                </div>
+                
+                <pre class='evidence'>Header 'strict-transport-security' not present in response</pre>
+              </div>
+            </div>
+            <div class="finding" data-severity="Severity.MEDIUM">
+              <div class="finding-header" onclick="toggleFinding(this)">
+                <span class="badge" style="background:#ca8a04">MEDIUM</span>
+                <span class="finding-title">Cookie Missing Secure Flag</span>
+                <span class="finding-endpoint">http://localhost/DVWA/vulnerabilities/xss_r/</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="finding-body">
+                <div class="meta-row">
+                  <span class="plugin-tag">Plugin: headers</span>
+                  
+                  <span class='cwe'>CWE-614</span>
+                  
+                </div>
+                <div class="section">
+                  <h4>Description</h4>
+                  <p>Cookies without the Secure flag may be transmitted over unencrypted HTTP connections, making them vulnerable to interception.</p>
+                </div>
+                <div class="section">
+                  <h4>Remediation</h4>
+                  <p>Set the Secure flag on all cookies that contain sensitive data.</p>
+                </div>
+                
+                <pre class='evidence'>Set-Cookie: PHPSESSID=1hi8ee17d3p2lff9e2gl0bl3dm; expires=Mon, 16 Mar 2026 16:42:41 GMT; Max-Age=86400; path=/; HttpOnly; SameSite=Strict</pre>
+              </div>
+            </div>
+            <div class="finding" data-severity="Severity.MEDIUM">
+              <div class="finding-header" onclick="toggleFinding(this)">
+                <span class="badge" style="background:#ca8a04">MEDIUM</span>
+                <span class="finding-title">Apache Server-Status Exposed</span>
+                <span class="finding-endpoint">http://localhost/server-status</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="finding-body">
+                <div class="meta-row">
+                  <span class="plugin-tag">Plugin: sensitive_files</span>
+                  
+                  <span class='cwe'>CWE-200</span>
+                  <span class='cvss'>CVSS: 5.3</span>
+                </div>
+                <div class="section">
+                  <h4>Description</h4>
+                  <p>The resource at '/server-status' returned HTTP 200 and appears to contain sensitive content. Apache Server-Status Exposed can expose credentials, configuration, source code, or internal infrastructure details to attackers.</p>
+                </div>
+                <div class="section">
+                  <h4>Remediation</h4>
+                  <p>Restrict access to this file via web server configuration. Remove unnecessary files from production deployments. Apply principle of least exposure.</p>
+                </div>
+                
+                <pre class='evidence'>HTTP 200 OK — 4253 bytes
+
+&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 3.2 Final//EN&quot;&gt;
+&lt;html&gt;&lt;head&gt;
+&lt;title&gt;Apache Status&lt;/title&gt;
+&lt;/head&gt;&lt;body&gt;
+&lt;h1&gt;Apache Server Status for localhost (via ::1)&lt;/h1&gt;
+
+&lt;dl&gt;&lt;dt&gt;Server Version: Apache/2.4.58 (Win64) OpenSSL/3.1.3 PHP/8.2.12&lt;/dt&gt;
+&lt;dt&gt;Server MPM: WinNT&lt;/dt&gt;
+&lt;dt&gt;Apache Lounge VS17 Server</pre>
+              </div>
+            </div>
+            <div class="finding" data-severity="Severity.MEDIUM">
+              <div class="finding-header" onclick="toggleFinding(this)">
+                <span class="badge" style="background:#ca8a04">MEDIUM</span>
+                <span class="finding-title">Apache Server-Info Exposed</span>
+                <span class="finding-endpoint">http://localhost/server-info</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="finding-body">
+                <div class="meta-row">
+                  <span class="plugin-tag">Plugin: sensitive_files</span>
+                  
+                  <span class='cwe'>CWE-200</span>
+                  <span class='cvss'>CVSS: 5.3</span>
+                </div>
+                <div class="section">
+                  <h4>Description</h4>
+                  <p>The resource at '/server-info' returned HTTP 200 and appears to contain sensitive content. Apache Server-Info Exposed can expose credentials, configuration, source code, or internal infrastructure details to attackers.</p>
+                </div>
+                <div class="section">
+                  <h4>Remediation</h4>
+                  <p>Restrict access to this file via web server configuration. Remove unnecessary files from production deployments. Apply principle of least exposure.</p>
+                </div>
+                
+                <pre class='evidence'>HTTP 200 OK — 50000 bytes
+
+&lt;!DOCTYPE html PUBLIC &quot;-//W3C//DTD XHTML 1.0 Transitional//EN&quot;
+&quot;http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd&quot;&gt;
+&lt;html xmlns=&quot;http://www.w3.org/1999/xhtml&quot;&gt;
+&lt;head&gt;
+  &lt;title&gt;Server Information&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;&lt;h1 style=&quot;text-align: center&quot;&gt;Apache Server Information&lt;/h1&gt;
+&lt;dl&gt;&lt;dt&gt;&lt;tt&gt;Sub</pre>
+              </div>
+            </div>
+            <div class="finding" data-severity="Severity.LOW">
+              <div class="finding-header" onclick="toggleFinding(this)">
+                <span class="badge" style="background:#16a34a">LOW</span>
+                <span class="finding-title">Missing X-Content-Type-Options Header</span>
+                <span class="finding-endpoint">http://localhost/DVWA/vulnerabilities/xss_r/dvwa/css/login.css</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="finding-body">
+                <div class="meta-row">
+                  <span class="plugin-tag">Plugin: headers</span>
+                  
+                  <span class='cwe'>CWE-430</span>
+                  
+                </div>
+                <div class="section">
+                  <h4>Description</h4>
+                  <p>The X-Content-Type-Options: nosniff header is absent. This allows browsers to MIME-sniff responses, which can lead to XSS attacks if a user uploads a file containing HTML/JavaScript that gets served with an incorrect content type.</p>
+                </div>
+                <div class="section">
+                  <h4>Remediation</h4>
+                  <p>Add the header: X-Content-Type-Options: nosniff</p>
+                </div>
+                
+                <pre class='evidence'>Header 'x-content-type-options' not present in response</pre>
+              </div>
+            </div>
+            <div class="finding" data-severity="Severity.LOW">
+              <div class="finding-header" onclick="toggleFinding(this)">
+                <span class="badge" style="background:#16a34a">LOW</span>
+                <span class="finding-title">Missing Referrer-Policy Header</span>
+                <span class="finding-endpoint">http://localhost/DVWA/vulnerabilities/xss_r/dvwa/css/login.css</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="finding-body">
+                <div class="meta-row">
+                  <span class="plugin-tag">Plugin: headers</span>
+                  
+                  <span class='cwe'>CWE-200</span>
+                  
+                </div>
+                <div class="section">
+                  <h4>Description</h4>
+                  <p>No Referrer-Policy header is set. By default, browsers may send the full URL (including path and query string) as the Referer header to third-party sites, potentially leaking sensitive data from URLs.</p>
+                </div>
+                <div class="section">
+                  <h4>Remediation</h4>
+                  <p>Add: Referrer-Policy: strict-origin-when-cross-origin</p>
+                </div>
+                
+                <pre class='evidence'>Header 'referrer-policy' not present in response</pre>
+              </div>
+            </div>
+            <div class="finding" data-severity="Severity.LOW">
+              <div class="finding-header" onclick="toggleFinding(this)">
+                <span class="badge" style="background:#16a34a">LOW</span>
+                <span class="finding-title">Missing Permissions-Policy Header</span>
+                <span class="finding-endpoint">http://localhost/DVWA/vulnerabilities/xss_r/dvwa/css/login.css</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="finding-body">
+                <div class="meta-row">
+                  <span class="plugin-tag">Plugin: headers</span>
+                  
+                  <span class='cwe'>CWE-693</span>
+                  
+                </div>
+                <div class="section">
+                  <h4>Description</h4>
+                  <p>Permissions-Policy (formerly Feature-Policy) is not set. This header controls access to browser features like camera, microphone, and geolocation APIs.</p>
+                </div>
+                <div class="section">
+                  <h4>Remediation</h4>
+                  <p>Add: Permissions-Policy: camera=(), microphone=(), geolocation=()</p>
+                </div>
+                
+                <pre class='evidence'>Header 'permissions-policy' not present in response</pre>
+              </div>
+            </div>
+            <div class="finding" data-severity="Severity.LOW">
+              <div class="finding-header" onclick="toggleFinding(this)">
+                <span class="badge" style="background:#16a34a">LOW</span>
+                <span class="finding-title">Missing X-Content-Type-Options Header</span>
+                <span class="finding-endpoint">http://localhost/DVWA/vulnerabilities/xss_r/login.php</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="finding-body">
+                <div class="meta-row">
+                  <span class="plugin-tag">Plugin: headers</span>
+                  
+                  <span class='cwe'>CWE-430</span>
+                  
+                </div>
+                <div class="section">
+                  <h4>Description</h4>
+                  <p>The X-Content-Type-Options: nosniff header is absent. This allows browsers to MIME-sniff responses, which can lead to XSS attacks if a user uploads a file containing HTML/JavaScript that gets served with an incorrect content type.</p>
+                </div>
+                <div class="section">
+                  <h4>Remediation</h4>
+                  <p>Add the header: X-Content-Type-Options: nosniff</p>
+                </div>
+                
+                <pre class='evidence'>Header 'x-content-type-options' not present in response</pre>
+              </div>
+            </div>
+            <div class="finding" data-severity="Severity.LOW">
+              <div class="finding-header" onclick="toggleFinding(this)">
+                <span class="badge" style="background:#16a34a">LOW</span>
+                <span class="finding-title">Missing Referrer-Policy Header</span>
+                <span class="finding-endpoint">http://localhost/DVWA/vulnerabilities/xss_r/login.php</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="finding-body">
+                <div class="meta-row">
+                  <span class="plugin-tag">Plugin: headers</span>
+                  
+                  <span class='cwe'>CWE-200</span>
+                  
+                </div>
+                <div class="section">
+                  <h4>Description</h4>
+                  <p>No Referrer-Policy header is set. By default, browsers may send the full URL (including path and query string) as the Referer header to third-party sites, potentially leaking sensitive data from URLs.</p>
+                </div>
+                <div class="section">
+                  <h4>Remediation</h4>
+                  <p>Add: Referrer-Policy: strict-origin-when-cross-origin</p>
+                </div>
+                
+                <pre class='evidence'>Header 'referrer-policy' not present in response</pre>
+              </div>
+            </div>
+            <div class="finding" data-severity="Severity.LOW">
+              <div class="finding-header" onclick="toggleFinding(this)">
+                <span class="badge" style="background:#16a34a">LOW</span>
+                <span class="finding-title">Missing Permissions-Policy Header</span>
+                <span class="finding-endpoint">http://localhost/DVWA/vulnerabilities/xss_r/login.php</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="finding-body">
+                <div class="meta-row">
+                  <span class="plugin-tag">Plugin: headers</span>
+                  
+                  <span class='cwe'>CWE-693</span>
+                  
+                </div>
+                <div class="section">
+                  <h4>Description</h4>
+                  <p>Permissions-Policy (formerly Feature-Policy) is not set. This header controls access to browser features like camera, microphone, and geolocation APIs.</p>
+                </div>
+                <div class="section">
+                  <h4>Remediation</h4>
+                  <p>Add: Permissions-Policy: camera=(), microphone=(), geolocation=()</p>
+                </div>
+                
+                <pre class='evidence'>Header 'permissions-policy' not present in response</pre>
+              </div>
+            </div>
+            <div class="finding" data-severity="Severity.LOW">
+              <div class="finding-header" onclick="toggleFinding(this)">
+                <span class="badge" style="background:#16a34a">LOW</span>
+                <span class="finding-title">Missing X-Content-Type-Options Header</span>
+                <span class="finding-endpoint">http://localhost/DVWA/vulnerabilities/xss_r/</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="finding-body">
+                <div class="meta-row">
+                  <span class="plugin-tag">Plugin: headers</span>
+                  
+                  <span class='cwe'>CWE-430</span>
+                  
+                </div>
+                <div class="section">
+                  <h4>Description</h4>
+                  <p>The X-Content-Type-Options: nosniff header is absent. This allows browsers to MIME-sniff responses, which can lead to XSS attacks if a user uploads a file containing HTML/JavaScript that gets served with an incorrect content type.</p>
+                </div>
+                <div class="section">
+                  <h4>Remediation</h4>
+                  <p>Add the header: X-Content-Type-Options: nosniff</p>
+                </div>
+                
+                <pre class='evidence'>Header 'x-content-type-options' not present in response</pre>
+              </div>
+            </div>
+            <div class="finding" data-severity="Severity.LOW">
+              <div class="finding-header" onclick="toggleFinding(this)">
+                <span class="badge" style="background:#16a34a">LOW</span>
+                <span class="finding-title">Missing Referrer-Policy Header</span>
+                <span class="finding-endpoint">http://localhost/DVWA/vulnerabilities/xss_r/</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="finding-body">
+                <div class="meta-row">
+                  <span class="plugin-tag">Plugin: headers</span>
+                  
+                  <span class='cwe'>CWE-200</span>
+                  
+                </div>
+                <div class="section">
+                  <h4>Description</h4>
+                  <p>No Referrer-Policy header is set. By default, browsers may send the full URL (including path and query string) as the Referer header to third-party sites, potentially leaking sensitive data from URLs.</p>
+                </div>
+                <div class="section">
+                  <h4>Remediation</h4>
+                  <p>Add: Referrer-Policy: strict-origin-when-cross-origin</p>
+                </div>
+                
+                <pre class='evidence'>Header 'referrer-policy' not present in response</pre>
+              </div>
+            </div>
+            <div class="finding" data-severity="Severity.LOW">
+              <div class="finding-header" onclick="toggleFinding(this)">
+                <span class="badge" style="background:#16a34a">LOW</span>
+                <span class="finding-title">Missing Permissions-Policy Header</span>
+                <span class="finding-endpoint">http://localhost/DVWA/vulnerabilities/xss_r/</span>
+                <span class="chevron">▼</span>
+              </div>
+              <div class="finding-body">
+                <div class="meta-row">
+                  <span class="plugin-tag">Plugin: headers</span>
+                  
+                  <span class='cwe'>CWE-693</span>
+                  
+                </div>
+                <div class="section">
+                  <h4>Description</h4>
+                  <p>Permissions-Policy (formerly Feature-Policy) is not set. This header controls access to browser features like camera, microphone, and geolocation APIs.</p>
+                </div>
+                <div class="section">
+                  <h4>Remediation</h4>
+                  <p>Add: Permissions-Policy: camera=(), microphone=(), geolocation=()</p>
+                </div>
+                
+                <pre class='evidence'>Header 'permissions-policy' not present in response</pre>
+              </div>
+            </div>
+  </div>
+
+  <h2>Discovered Endpoints</h2>
+  <table>
+    <thead>
+      <tr><th>URL</th><th>Method</th><th>Status</th><th>Params</th><th>Forms</th></tr>
+    </thead>
+    <tbody><tr>
+              <td><code class="url">http://localhost/DVWA/vulnerabilities/xss_r/</code></td>
+              <td><span class="method">GET</span></td>
+              <td><span class="sc-2xx">200</span></td>
+              <td>0</td>
+              <td>1</td>
+            </tr><tr>
+              <td><code class="url">http://localhost/DVWA/vulnerabilities/xss_r/dvwa/css/login.css</code></td>
+              <td><span class="method">GET</span></td>
+              <td><span class="sc-4xx">404</span></td>
+              <td>0</td>
+              <td>0</td>
+            </tr><tr>
+              <td><code class="url">http://localhost/DVWA/vulnerabilities/xss_r/login.php</code></td>
+              <td><span class="method">GET</span></td>
+              <td><span class="sc-4xx">404</span></td>
+              <td>0</td>
+              <td>0</td>
+            </tr></tbody>
+  </table>
+</main>
+
+<footer>
+  Generated by WebSec Scanner v1.0 &nbsp;·&nbsp; Educational Use Only &nbsp;·&nbsp;
+  Always obtain written authorization before scanning
+</footer>
+
+<script>
+function toggleFinding(header) {
+  header.parentElement.classList.toggle('open');
+}
+
+function filterFindings(severity, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.finding').forEach(f => {
+    f.style.display = (severity === 'all' || f.dataset.severity === severity) ? '' : 'none';
+  });
+}
+</script>
+</body>
+</html>
