@@ -7,7 +7,7 @@ Generates security reports in:
   - HTML (standalone, embeds severity charts)
 """
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List
 
 from scanner.plugins.base import Severity, SEVERITY_COLOR
@@ -24,7 +24,7 @@ class Reporter:
     def to_json(self, indent: int = 2) -> str:
         data = {
             "meta": {
-                "generated_at": datetime.utcnow().isoformat() + "Z",
+                "generated_at": datetime.now(timezone.utc).isoformat() + "Z",
                 "scanner": "WebSec Scanner v1.0",
                 "target": self.result.target,
                 "duration_seconds": round(self.result.progress.elapsed_seconds, 1),
@@ -70,7 +70,7 @@ class Reporter:
         lines += [
             f"# Security Scan Report: {r.target}",
             f"",
-            f"**Generated:** {datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')}  ",
+            f"**Generated:** {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}  ",
             f"**Duration:** {round(r.progress.elapsed_seconds, 1)}s  ",
             f"**Risk Score:** {r.risk_score}/100  ",
             f"",
@@ -231,7 +231,7 @@ class Reporter:
 
         return HTML_TEMPLATE.format(
             target=_esc(r.target),
-            generated=datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC"),
+            generated=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
             duration=round(r.progress.elapsed_seconds, 1),
             risk_score=r.risk_score,
             total_endpoints=len(r.endpoints),

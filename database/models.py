@@ -2,7 +2,7 @@
 WebSec Scanner — SQLAlchemy Models
 """
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional, List
 
 from sqlalchemy import (
@@ -21,7 +21,7 @@ class Target(Base):
     url         = Column(String, nullable=False, unique=True)
     name        = Column(String)
     description = Column(Text)
-    created_at  = Column(DateTime, default=datetime.utcnow)
+    created_at  = Column(DateTime, default=datetime.now(timezone.utc))
     scans       = relationship("Scan", back_populates="target", cascade="all, delete")
 
 
@@ -36,7 +36,7 @@ class Scan(Base):
     risk_score   = Column(Integer, default=0)
     started_at   = Column(DateTime)
     completed_at = Column(DateTime)
-    created_at   = Column(DateTime, default=datetime.utcnow)
+    created_at   = Column(DateTime, default=datetime.now(timezone.utc))
 
     target          = relationship("Target", back_populates="scans")
     vulnerabilities = relationship("Vulnerability", back_populates="scan", cascade="all, delete")
@@ -68,7 +68,7 @@ class EndpointRecord(Base):
     depth        = Column(Integer, default=0)
     has_params   = Column(Boolean, default=False)
     has_forms    = Column(Boolean, default=False)
-    discovered_at = Column(DateTime, default=datetime.utcnow)
+    discovered_at = Column(DateTime, default=datetime.now(timezone.utc))
 
     scan = relationship("Scan", back_populates="endpoints")
 
@@ -93,7 +93,7 @@ class Vulnerability(Base):
     references_json = Column(Text)
     false_positive  = Column(Boolean, default=False)
     confirmed       = Column(Boolean, default=False)
-    discovered_at   = Column(DateTime, default=datetime.utcnow)
+    discovered_at   = Column(DateTime, default=datetime.now(timezone.utc))
 
     scan = relationship("Scan", back_populates="vulnerabilities")
 
@@ -124,7 +124,7 @@ class Technology(Base):
     category    = Column(String, nullable=False)
     version     = Column(String)
     confidence  = Column(Integer, default=0)
-    detected_at = Column(DateTime, default=datetime.utcnow)
+    detected_at = Column(DateTime, default=datetime.now(timezone.utc))
 
     scan = relationship("Scan", back_populates="technologies")
 
@@ -136,7 +136,7 @@ class ScanLog(Base):
     phase     = Column(String)
     message   = Column(Text)
     level     = Column(String, default="info")
-    logged_at = Column(DateTime, default=datetime.utcnow)
+    logged_at = Column(DateTime, default=datetime.now(timezone.utc))
 
     scan = relationship("Scan", back_populates="logs")
 

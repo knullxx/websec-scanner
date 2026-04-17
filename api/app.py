@@ -2,7 +2,7 @@
 WebSec Scanner — FastAPI REST API  (Pydantic v1 compatible)
 """
 import asyncio
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List, Optional
 
 from fastapi import FastAPI, HTTPException, BackgroundTasks, Query
@@ -54,7 +54,7 @@ class ScanRequest(BaseModel):
 async def _run_scan(scan_id: int, config: ScanConfig):
     store = _scans[scan_id]
     store["status"]     = "running"
-    store["started_at"] = datetime.utcnow().isoformat()
+    store["started_at"] = datetime.now(timezone.utc).isoformat()
 
     def on_progress(progress):
         store["phase"]   = progress.phase.value
@@ -66,7 +66,7 @@ async def _run_scan(scan_id: int, config: ScanConfig):
         store["result"]       = result
         store["status"]       = "complete"
         store["phase"]        = "complete"
-        store["completed_at"] = datetime.utcnow().isoformat()
+        store["completed_at"] = datetime.now(timezone.utc).isoformat()
         store["risk_score"]   = result.risk_score
     except Exception as e:
         store["status"]  = "error"
